@@ -1,5 +1,33 @@
 # HostDeck next run
 
+## Owner filesystem access - 11 December 2026
+
+The owner requires full Windows-user filesystem access, not repeated directory
+selections. The protected owner opt-in supersedes the earlier three-root fix.
+For this authenticated owner, file/document operations, direct/Everything search,
+artifact application and interactive/durable process working directories use
+Windows account permissions without HostDeck workspace or selected-root fences.
+The setting is request-local and owner-bound; other callers retain their scope.
+
+Seven runtime modules and matching types are built and installed with manifest
+`2433518f0dcc739e0c5329e5a631b402f00af358efec177300ffb18de03d929e`.
+Fresh separate checks verify all 15 target hashes/original ACLs and nine preserved
+pins. Only the user agent restarted; native/service/tray/grants remain unchanged.
+Five owner-mode regressions pass, including document/atomic commit, job cwd/
+artifacts and Everything absolute-query semantics. The 36-case changed-subsystem
+run and TypeScript build also pass. No full-suite repeat or native rebuild.
+
+All 33 real calls through the existing authenticated remote plugin pass: all three
+fixed-volume roots, previously refused workspace instructions and registries,
+Unicode C:/D: writes/readback, editing/metadata/move/cleanup, direct and actual
+Everything discovery, PDF creation/readback, interactive PowerShell and a durable
+job outside the old workspace (exit 0), and applying its stdout artifact outside
+that workspace. Disposable fixtures are independently absent. Private protocol,
+request, rollback and verification evidence remains in the Git audit store.
+The existing external work item is updated with successful access and the actual
+remaining content-review step. No audio processing or review answers were applied.
+The previous checkpoints below describe superseded scopes, not current limits.
+
 ## Authorized file-access correction - 11 December 2026
 
 The earlier repair verified only the default workspace. It did not establish

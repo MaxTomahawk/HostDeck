@@ -48,6 +48,8 @@ const configuration=z.object({
   fulltext_index_directory:absolute.optional(),
   // Optional protected-config roots; absent means exactly workspace-only.
   read_roots:readRootsConfigSchema.optional(),
+  // Protected owner opt-in: Windows account permissions replace workspace confinement.
+  user_filesystem_owner_id:identifier.optional(),
   browser_executable:absolute.optional(),grants_file:absolute,
   installed:z.boolean().default(false),enrollment_file:absolute.optional(),
   everything:z.object({executable:absolute,sha256:z.string().regex(/^[a-fA-F0-9]{64}$/),version:z.string().regex(/^1\.[45]\.\d+\.\d+b?$/),instance:z.string().regex(/^[A-Za-z0-9_. -]{0,64}$/)}).strict().optional(),
@@ -144,11 +146,12 @@ export async function startHostDeck(configPath:string,transport:'stdio'|'http') 
   environment.PATH=[path.join(systemRoot,'System32'),systemRoot,path.dirname(shell),path.dirname(process.execPath)].join(path.delimiter);
   // PowerShell 5.1 otherwise treats native executables as shell-open targets.
   environment.PATHEXT='.COM;.EXE;.BAT;.CMD';
-  const state=StateServices.create({root:path.join(config.state_directory,'state'),deviceId:config.device_id,workspace,shellExecutable:shell,
-    environment,desktopWorkerExecutable:config.desktop_worker});
   let facade:HostDeckFacade;
+  const unrestrictedFilesystem=()=>!!config.user_filesystem_owner_id&&facade?.requests.getStore()?.context.ownerId===config.user_filesystem_owner_id;
+  const state=StateServices.create({unrestrictedFilesystem,root:path.join(config.state_directory,'state'),deviceId:config.device_id,workspace,shellExecutable:shell,
+    environment,desktopWorkerExecutable:config.desktop_worker});
   const reauthorize=(name:string,args:Readonly<Record<string,unknown>>)=>facade.reauthorize(name,args);
-  const committer=await SafeCommitter.create({workspace,reauthorize});
+  const committer=await SafeCommitter.create({workspace,reauthorize,unrestrictedFilesystem});
   const providers=await ProviderRegistry.open(path.join(config.state_directory,'provider-preferences.sqlite'));
   const everything=config.everything?new EverythingClient({worker:config.desktop_worker,...config.everything,identity}):undefined;
   // Always dormant unless an independently approved protected local selection
@@ -191,7 +194,7 @@ export async function startHostDeck(configPath:string,transport:'stdio'|'http') 
         ]:[]),
       ],readRootStore,fulltextNative)
     : undefined;
-  const files=await FileAdapter.create({workspace,reauthorize,providers,everything,
+  const files=await FileAdapter.create({workspace,reauthorize,providers,everything,unrestrictedFilesystem,
     ...(readRoots?{readRoots}:{})});
   const fulltext=new FullTextAdapter({
     stateDirectory:config.fulltext_index_directory??config.state_directory,workspace,reauthorize,
@@ -201,12 +204,12 @@ export async function startHostDeck(configPath:string,transport:'stdio'|'http') 
       ? paths=>fulltextNative.verifyProtectedOwnerAcl(paths)
       : undefined,
   });
-  const documents=await DocumentAdapter.create({workspace,browserExecutable:config.browser_executable});
+  const documents=await DocumentAdapter.create({workspace,browserExecutable:config.browser_executable,unrestrictedFilesystem});
   const desktop=await DesktopAdapter.create({executable:config.desktop_worker,expectedSid:config.expected_user_sid,identity,
     reauthorize,storeArtifact:(context,bytes,name,mime)=>state.storeArtifact(context,Buffer.from(bytes),name,mime),
     artifactBytes:async(context,id)=>{const result=await state.artifactBytes(context,id);if(!result)throw new RuntimeError('DENIED');return result;}});
   const runtimes=new Map<string,Promise<UserRuntime>>();
-  const processes=await ProcessAdapter.create({executable:config.desktop_worker,expectedSid:config.expected_user_sid,identity,workspace,
+  const processes=await ProcessAdapter.create({executable:config.desktop_worker,expectedSid:config.expected_user_sid,identity,workspace,unrestrictedFilesystem,
     shells:{powershell:shell,cmd:path.join(systemRoot,'System32','cmd.exe')},environment,reauthorize});
   const processAdapter:Adapter={implementedTools:processes.implementedTools,handle(name,args,context){
     if(!context.sessionIds.includes(identity.session_id))throw new RuntimeError('DENIED');
@@ -216,7 +219,7 @@ export async function startHostDeck(configPath:string,transport:'stdio'|'http') 
     async handle(name,args,context){
       let runtime=runtimes.get(context.ownerId);
       if(!runtime){if(runtimes.size>=8)throw new RuntimeError('LIMIT_EXCEEDED');
-        runtime=UserRuntime.create({deviceId:config.device_id,workspace,environment,shells:{powershell:shell,cmd:path.join(systemRoot,'System32','cmd.exe')},
+        runtime=UserRuntime.create({deviceId:config.device_id,workspace,environment,unrestrictedFilesystem,shells:{powershell:shell,cmd:path.join(systemRoot,'System32','cmd.exe')},
           ...(readRoots?{readRoots}:{}),
           authorize:async(operation,arguments_)=>{await reauthorize(operation,arguments_);return true;}});
         runtimes.set(context.ownerId,runtime);

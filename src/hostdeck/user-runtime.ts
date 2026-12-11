@@ -16,6 +16,8 @@ export interface UserRuntimeOptions {
   shells: Readonly<Partial<Record<'powershell' | 'cmd' | 'wsl', string>>>;
   /** Optional trusted read-only owner selection. Never supplied by caller args. */
   readRoots?: ReadRootAccess;
+  /** Trusted request-local owner scope; never accepted from MCP arguments. */
+  unrestrictedFilesystem?: () => boolean;
 }
 
 const maxFileBytes = 10 * 1024 * 1024;
@@ -90,6 +92,7 @@ export class UserRuntime {
   /** Hygiene for cooperative user work, not race-safe isolation against another process with this token. */
   private async checkedPath(value: string): Promise<string> {
     const target = path.resolve(this.workspace, value);
+    if (this.options.unrestrictedFilesystem?.() === true) return target;
     const relative = path.relative(this.workspace, target);
     if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)
       || relative.includes(':') || /[\x00-\x1f]/.test(value) || value.startsWith('\\\\')) {
@@ -150,7 +153,7 @@ export class UserRuntime {
     const candidate=path.resolve(this.workspace,input);
     const rel=path.relative(this.workspace,candidate);
     const outside=rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel);
-    if(outside&&(name==='hostdeck_read_file'||name==='hostdeck_file_info')){
+    if(outside&&!this.options.unrestrictedFilesystem?.()&&(name==='hostdeck_read_file'||name==='hostdeck_file_info')){
       const access=this.options.readRoots;
       if(!access||!owner)throw new RuntimeError('PATH_DENIED');
       const scope=await access.resolve(input,owner,name==='hostdeck_read_file'?'read_file':'file_info');
@@ -184,8 +187,8 @@ export class UserRuntime {
       return {content:selected.join('\n'),total_lines:lines.length,offset,
         next_offset:offset+selected.length,source_path:trusted.absolute,root_scope:trusted.root};
     }
-    // All writes and process working directories still use the original
-    // workspace-only checkedPath. The default read behavior is unchanged.
+    // The protected owner opt-in uses Windows account permissions; other
+    // callers retain the original workspace/selected-read-root behavior.
     const target = await this.checkedPath(input);
     if (name === 'hostdeck_file_info') {
       const info = await fs.stat(target);

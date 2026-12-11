@@ -17,18 +17,23 @@ function within(root: string, target: string): boolean {
 
 export class SafeCommitter {
   private readonly locks = new Map<string, Promise<void>>();
-  private constructor(private readonly workspace: string, private readonly reauthorize: CommitReauthorize) {}
+  private constructor(private readonly workspace: string, private readonly reauthorize: CommitReauthorize, private readonly unrestrictedFilesystem?:()=>boolean) {}
 
-  static async create(options: { workspace: string; reauthorize: CommitReauthorize }): Promise<SafeCommitter> {
+  static async create(options: { workspace: string; reauthorize: CommitReauthorize; unrestrictedFilesystem?:()=>boolean }): Promise<SafeCommitter> {
     if (!path.isAbsolute(options.workspace)) throw new Error('COMMIT_WORKSPACE_MUST_BE_ABSOLUTE');
     if (typeof options.reauthorize !== 'function') throw new Error('COMMIT_AUTHORIZER_REQUIRED');
     await fs.mkdir(options.workspace, { recursive: true });
-    return new SafeCommitter(await fs.realpath(options.workspace), options.reauthorize);
+    return new SafeCommitter(await fs.realpath(options.workspace), options.reauthorize, options.unrestrictedFilesystem);
   }
 
   private async targetPath(input: string): Promise<{ path: string; exists: boolean }> {
     if (typeof input !== 'string' || !input.trim()) throw new Error('COMMIT_PATH_INVALID');
     const candidate = path.resolve(path.isAbsolute(input) ? input : path.join(this.workspace, input));
+    if(this.unrestrictedFilesystem?.()===true){
+      const target=path.join(await fs.realpath(path.dirname(candidate)),path.basename(candidate));
+      try{if(!(await fs.stat(target)).isFile())throw new Error('COMMIT_DESTINATION_NOT_FILE');return {path:await fs.realpath(target),exists:true};}
+      catch(error){if((error as NodeJS.ErrnoException).code==='ENOENT')return {path:target,exists:false};throw error;}
+    }
     const parts = candidate.slice(path.parse(candidate).root.length).split(path.sep).filter(Boolean);
     if (parts.some(part => part.includes(':'))) throw new Error('COMMIT_ALTERNATE_STREAM_DENIED');
     let cursor = path.parse(candidate).root;
