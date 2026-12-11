@@ -267,13 +267,13 @@ async function createMarkdownPdf(markdown: string, value: unknown,browserExecuta
 
 export class DocumentAdapter {
   readonly implementedTools = new Set<string>(toolNames);
-  private constructor(private readonly workspace: string,private readonly browserExecutable?:string) {}
+  private constructor(private readonly workspace: string,private readonly browserExecutable?:string,private readonly unrestrictedFilesystem?:()=>boolean) {}
 
-  static async create(options: { workspace: string;browserExecutable?:string }): Promise<DocumentAdapter> {
+  static async create(options: { workspace: string;browserExecutable?:string;unrestrictedFilesystem?:()=>boolean }): Promise<DocumentAdapter> {
     if (!path.isAbsolute(options.workspace)) throw new Error('DOCUMENT_WORKSPACE_MUST_BE_ABSOLUTE');
     if(options.browserExecutable&&!path.isAbsolute(options.browserExecutable))throw new Error('PDF_BROWSER_PATH_INVALID');
     await fs.mkdir(options.workspace, { recursive: true });
-    return new DocumentAdapter(await fs.realpath(options.workspace),options.browserExecutable);
+    return new DocumentAdapter(await fs.realpath(options.workspace),options.browserExecutable,options.unrestrictedFilesystem);
   }
 
   private resolveInputPath(value: unknown): string {
@@ -282,6 +282,7 @@ export class DocumentAdapter {
   }
 
   private async checkParents(absolute: string): Promise<void> {
+    if(this.unrestrictedFilesystem?.()===true)return;
     const relative = path.relative(this.workspace, path.dirname(absolute));
     let cursor = this.workspace;
     for (const part of relative ? relative.split(path.sep) : []) {
@@ -293,6 +294,7 @@ export class DocumentAdapter {
   }
 
   private async rejectPathLinks(absolute: string): Promise<void> {
+    if(this.unrestrictedFilesystem?.()===true)return;
     const parsed = path.parse(absolute);
     let cursor = parsed.root;
     for (const part of absolute.slice(parsed.root.length).split(path.sep).filter(Boolean)) {
@@ -306,8 +308,8 @@ export class DocumentAdapter {
     const absolute = this.resolveInputPath(value);
     await this.rejectPathLinks(absolute);
     const resolved = await fs.realpath(absolute);
-    if (!inWorkspace(this.workspace, resolved)) throw new Error('DOCUMENT_PATH_OUTSIDE_WORKSPACE');
-    if (path.relative(this.workspace, resolved).split(path.sep).some(part => part.includes(':'))) throw new Error('DOCUMENT_ALTERNATE_STREAM_DENIED');
+    if (!this.unrestrictedFilesystem?.()&&!inWorkspace(this.workspace, resolved)) throw new Error('DOCUMENT_PATH_OUTSIDE_WORKSPACE');
+    if (!this.unrestrictedFilesystem?.()&&path.relative(this.workspace, resolved).split(path.sep).some(part => part.includes(':'))) throw new Error('DOCUMENT_ALTERNATE_STREAM_DENIED');
     await this.checkParents(resolved);
     const entry = await fs.lstat(resolved);
     if (entry.isSymbolicLink()) throw new Error('DOCUMENT_REPARSE_POINT_DENIED');
@@ -319,18 +321,19 @@ export class DocumentAdapter {
     const absolute = this.resolveInputPath(value);
     await this.rejectPathLinks(path.dirname(absolute));
     const parent = await fs.realpath(path.dirname(absolute));
-    if (!inWorkspace(this.workspace, parent)) throw new Error('DOCUMENT_PATH_OUTSIDE_WORKSPACE');
-    if (path.relative(this.workspace, parent).split(path.sep).some(part => part.includes(':'))) throw new Error('DOCUMENT_ALTERNATE_STREAM_DENIED');
-    const resolved = path.join(parent, path.basename(absolute));
+    if (!this.unrestrictedFilesystem?.()&&!inWorkspace(this.workspace, parent)) throw new Error('DOCUMENT_PATH_OUTSIDE_WORKSPACE');
+    if (!this.unrestrictedFilesystem?.()&&path.relative(this.workspace, parent).split(path.sep).some(part => part.includes(':'))) throw new Error('DOCUMENT_ALTERNATE_STREAM_DENIED');
+    let resolved = path.join(parent, path.basename(absolute));
     if (!allowExisting) {
       try { await fs.lstat(resolved); throw new Error('DOCUMENT_DESTINATION_EXISTS'); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
     } else {
       try {
         const targetStat = await fs.lstat(resolved);
-        if (targetStat.isSymbolicLink()) throw new Error('DOCUMENT_REPARSE_POINT_DENIED');
+        if (!this.unrestrictedFilesystem?.()&&targetStat.isSymbolicLink()) throw new Error('DOCUMENT_REPARSE_POINT_DENIED');
         const target = await fs.realpath(resolved);
-        if (!inWorkspace(this.workspace, target) || target !== resolved) throw new Error('DOCUMENT_PATH_OUTSIDE_WORKSPACE');
+        if (!this.unrestrictedFilesystem?.()&&(!inWorkspace(this.workspace, target) || target !== resolved)) throw new Error('DOCUMENT_PATH_OUTSIDE_WORKSPACE');
+        if(this.unrestrictedFilesystem?.()===true)resolved=target;
       } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
     }
     return resolved;

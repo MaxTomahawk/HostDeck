@@ -1,5 +1,92 @@
 # HostDeck next run
 
+## Owner filesystem access - 11 December 2026
+
+The owner requires full Windows-user filesystem access, not repeated directory
+selections. The protected owner opt-in supersedes the earlier three-root fix.
+For this authenticated owner, file/document operations, direct/Everything search,
+artifact application and interactive/durable process working directories use
+Windows account permissions without HostDeck workspace or selected-root fences.
+The setting is request-local and owner-bound; other callers retain their scope.
+
+Seven runtime modules and matching types are built and installed with manifest
+`2433518f0dcc739e0c5329e5a631b402f00af358efec177300ffb18de03d929e`.
+Fresh separate checks verify all 15 target hashes/original ACLs and nine preserved
+pins. Only the user agent restarted; native/service/tray/grants remain unchanged.
+Five owner-mode regressions pass, including document/atomic commit, job cwd/
+artifacts and Everything absolute-query semantics. The 36-case changed-subsystem
+run and TypeScript build also pass. No full-suite repeat or native rebuild.
+
+All 33 real calls through the existing authenticated remote plugin pass: all three
+fixed-volume roots, previously refused workspace instructions and registries,
+Unicode C:/D: writes/readback, editing/metadata/move/cleanup, direct and actual
+Everything discovery, PDF creation/readback, interactive PowerShell and a durable
+job outside the old workspace (exit 0), and applying its stdout artifact outside
+that workspace. Disposable fixtures are independently absent. Private protocol,
+request, rollback and verification evidence remains in the Git audit store.
+The existing external work item is updated with successful access and the actual
+remaining content-review step. No audio processing or review answers were applied.
+The previous checkpoints below describe superseded scopes, not current limits.
+
+## Authorized file-access correction - 11 December 2026
+
+The earlier repair verified only the default workspace. It did not establish
+access to the actual owner's audio archive or review outputs. The installation
+had no `read_roots` selection, so directory listing returned
+`FILES_PATH_OUTSIDE_WORKSPACE` and the private review file returned `PATH_DENIED`.
+The existing protected configuration now selects three owner-bound read roots
+for the archive, derived review outputs and related engineering source. The
+existing unprocessed-intake hold remains excluded. No code/build, grant,
+identity, network or filesystem ACL change was necessary. Only the user agent
+restarted; eleven installed preservation pins and the original config DACL pass.
+
+Actual calls through the same authenticated remote plugin now list the archive,
+read the complete original review package (167 lines, eight existing priority
+questions), and read the related project instructions. Protected grant reads
+still fail. Separate hashes and modification times confirm the original review
+package and archive database are unchanged. No audio was reprocessed and no
+review answer was applied. Private request/verification receipts and raw MCP
+proof remain in the Git audit store. The existing external work item is updated
+with the successful access checks and the next step: group existing review
+records before asking the owner. Its content-review work remains in progress.
+
+## Focused recovery - 11 December 2026
+
+The existing connected HostDeck MCP route is functional after the owner unlocked
+Windows. The native worker returned `SECURE_DESKTOP`: a complete 232-byte WTS
+Level 1 result reported the correct active session but lock flag 0. Window and
+interactive process dispatch share that guard. The gateway masked this refusal
+as `IO_ERROR`; it now preserves the exact finite `SECURE_DESKTOP` code while
+continuing to mask arbitrary backend details. Desktop/session guards are unchanged.
+
+Source baseline is `c0bb1c8`, with the repair on
+`codex/mcp-session-error-repair`. Installed version remains `0.3.0`, candidate095
+plus only the repaired gateway module and manifest. Installed manifest SHA-256:
+`6e25d4ed2753121d3ad4beacdbc540f772a471e05e80ea7ff32b6a5d81bded78`.
+The existing signed broker completed the two-file update. Separate readback
+verified both target hashes, original owner/DACL and ten preserved pins including
+configuration, grants, enrollment, native worker, lifecycle and rollback package.
+Only the user agent restarted through its existing generation-bound stop route;
+service and tray remained running. No native build or access expansion was needed.
+
+The regression first failed with `IO_ERROR`, then passed with the correction.
+All four public-error/HTTP gateway checks and the TypeScript build pass. Fourteen
+actual calls through the existing authenticated remote plugin confirm ready
+status, current-user process inventory, PowerShell stdout `HOSTDECK_OK` / `42`
+with exit 0, window enumeration, minimizing an owned disposable window with
+readback, closing it with process exit 0, and Unicode file write/read/deletion.
+The configured workspace is readable; an outside-workspace drive root remains
+denied. The temporary file is independently absent. Private protocol responses,
+request receipt, pins and verification remain outside tracked source in the
+Git audit store.
+
+The focused recovery is complete. Windows must be unlocked for operations
+covered by the existing desktop guard. Broader product/release gates below remain
+historical work, not newly accepted coverage. Operator synchronization was
+attempted but its connection requires reauthentication; no replacement project
+or duplicate plan was created.
+
+
 ## Active execution — 13 November / HD-DELIVERY-B007
 
 Goal `HD-GOAL-COMPLETE-WINDOWS-001` is OPEN: 140 requirements, eight policies,

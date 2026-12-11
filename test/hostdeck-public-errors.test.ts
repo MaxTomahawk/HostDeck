@@ -31,3 +31,10 @@ test('real search validation exposes finite regex rejection codes without echoin
   await rmdir(workspace); // own empty directory only
  }
 });
+
+// The native session guard must remain actionable over MCP, with no raw details.
+test('locked desktop rejection survives the public MCP error boundary',()=>{
+ assert.equal(publicError(new Error('SECURE_DESKTOP')),'SECURE_DESKTOP');
+ assert.equal(publicError(new Error('SECURE_DESKTOP: PRIVATE_SESSION_DETAIL')),'IO_ERROR');
+ assert.equal(publicError(new Error('PRIVATE_SESSION_DETAIL')),'IO_ERROR');
+});

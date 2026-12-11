@@ -157,7 +157,7 @@ export class HostDeckFacade {
 function resourceOperation(name: string): string {
   return ({hostdeck_device:'hostdeck_device_status',hostdeck_job:'hostdeck_read_job',hostdeck_artifact:'hostdeck_read_artifact',hostdeck_events:'hostdeck_read_events'} as Record<string,string>)[name] ?? '';
 }
-const publicAdapterErrors=new Set(['STALE_WINDOW','STALE_ELEMENT','STALE_MONITOR','WINDOW_NOT_FOREGROUND','OUTSIDE_WINDOW',
+const publicAdapterErrors=new Set(['SECURE_DESKTOP','STALE_WINDOW','STALE_ELEMENT','STALE_MONITOR','WINDOW_NOT_FOREGROUND','OUTSIDE_WINDOW',
   'EFFECT_OUTCOME_UNCERTAIN','EDIT_CONFLICT','BROWSER_PRIVATE_EGRESS_DENIED','BROWSER_EGRESS_DENIED','BROWSER_PROTOCOL_DENIED',
   'BROWSER_SESSION_NOT_OWNED','BROWSER_STALE_ELEMENT','BROWSER_START_FAILED','BROWSER_PAGE_FAILED','BROWSER_NAVIGATION_FAILED',
   'BROWSER_INVALID_URL','OCR_LANGUAGE_UNAVAILABLE',

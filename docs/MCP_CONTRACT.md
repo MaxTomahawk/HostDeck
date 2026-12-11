@@ -111,6 +111,25 @@ The existing \`hostdeck_edit_document\` API retains its established \`text_repla
 - Own Office XML root/namespace/structure, unsupported formula, range and count exceptions now have bounded explicit `RuntimeError` codes. For replacement-count conflict, public MCP returns `DOCUMENT_REPLACEMENT_COUNT`, while the internal direct adapter error retains the numbers `Expected N occurrence(s) but found M`; no private text or path is included. The existing `publicError` masks unrelated arbitrary `Error.message` text as `IO_ERROR` and no global whitelist is added.
 - The local Windows build and real python-docx/openpyxl/ExcelJS cross-library tests are separate gates; the ordinary ChatGPT implementer does not independently certify its own patch. F002 remains OPEN. No Word/Excel installation, Actions, source merge or deployment is authorized.
 
+## Owner-authorized Windows filesystem mode
+
+The existing protected installation config may set `user_filesystem_owner_id`
+to an existing PolicyGate owner identifier. For that owner, file reads/writes,
+metadata, directory operations, direct/Everything searches, document input/output,
+artifact application and interactive/durable process working directories use the
+Windows user account's filesystem permissions. No per-directory allowlist or
+workspace fence applies. Relative paths still resolve from the configured default
+workspace; external results use absolute paths. Directory listings include dot
+names in this mode. Search visibility options remain ordinary query filters.
+
+The opt-in is evaluated against the current authenticated request context, never
+against MCP arguments or a process-global caller flag. Existing token/grant,
+device, executor and capability checks remain in force. It grants no SYSTEM
+execution or OS ACL changes. Windows access-denied results remain authoritative.
+Without the setting, and for other owners, the pre-existing confinement and
+optional selected read roots below remain unchanged. No public tool-schema
+change, plugin refresh, indexing scan or new identity is required.
+
 ## B007 explicitly configured owner read/search roots — source candidate
 
 The existing installer-controlled HostDeck configuration may optionally include a
@@ -127,7 +146,7 @@ The existing installer-controlled HostDeck configuration may optionally include 
 ```
 
 This object is a field **inside the existing main config**, not a new
-selection/approval file. It has no MCP setter. When absent, all read, list,
+selection/approval file. It has no MCP setter. When both this selection and the owner filesystem opt-in are absent, all read, list,
 search, write, document and process paths keep their pre-existing workspace-only
 boundaries. Grant scopes or `broadUserAuthority`, search hits, tool arguments and
 provider preference do not create roots.

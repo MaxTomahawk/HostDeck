@@ -32,7 +32,7 @@ interface SearchJob {
   provenance?:{version:string;instance:string;session_id:number;runtime_id:string};
   coverageTruncated:boolean;rootIsFile:boolean;readScope?:ReadRootScope;everythingNeedle?:string;
 }
-interface FileOptions {workspace:string;reauthorize?:Reauthorize;providers?:ProviderRegistry;everything?:Pick<EverythingClient,'status'|'query'|'sessionId'>;readRoots?:ReadRootAccess;}
+interface FileOptions {unrestrictedFilesystem?:()=>boolean;workspace:string;reauthorize?:Reauthorize;providers?:ProviderRegistry;everything?:Pick<EverythingClient,'status'|'query'|'sessionId'>;readRoots?:ReadRootAccess;}
 
 function inside(root: string, value: string): boolean {
   const relative = path.relative(root, value);
@@ -70,6 +70,10 @@ export class FileAdapter {
   private async guardPath(input: unknown, allowMissing = false): Promise<{ absolute: string; stat?: import('node:fs').Stats }> {
     if (typeof input !== 'string' || !input.trim()) throw new Error('FILES_PATH_INVALID');
     const absolute = path.resolve(path.isAbsolute(input) ? input : path.join(this.workspace, input));
+    if (this.options?.unrestrictedFilesystem?.() === true) {
+      try { return {absolute:await fs.realpath(absolute),stat:await fs.stat(absolute)}; }
+      catch(error) {if(allowMissing&&(error as NodeJS.ErrnoException).code==='ENOENT')return {absolute};throw error;}
+    }
     if (!inside(this.workspace, absolute)) throw new Error('FILES_PATH_OUTSIDE_WORKSPACE');
     const relative = path.relative(this.workspace, absolute);
     if (relative.split(path.sep).some(part => part.includes(':'))) throw new Error('FILES_ALTERNATE_STREAM_DENIED');
@@ -94,13 +98,13 @@ export class FileAdapter {
     return { absolute: canonical, stat: lastStat };
   }
 
-  /** Read authority is additive and external-only; all write guards stay unmodified. */
+  /** Owner filesystem access takes precedence; constrained callers may add read-only roots. */
   private async guardReadPath(input: unknown, context: FileOwnerContext,
     operation: ReadOnlyOperation): Promise<{absolute:string;stat:import('node:fs').Stats;
       readScope?:ReadRootScope}> {
     if(typeof input!=='string'||!input.trim())throw new RuntimeError('FILES_PATH_INVALID');
     const target=path.resolve(this.workspace,input);
-    if(inside(this.workspace,target)){
+    if(this.options?.unrestrictedFilesystem?.()===true||inside(this.workspace,target)){
       const baseline=await this.guardPath(input);
       if(!baseline.stat)throw new RuntimeError('FILES_PATH_INVALID');
       return {absolute:baseline.absolute,stat:baseline.stat};
@@ -123,6 +127,7 @@ export class FileAdapter {
   }
 
   private relative(value: string): string {
+    if(!inside(this.workspace,value))return value;
     const rel = path.relative(this.workspace, value);
     return rel || '.';
   }
@@ -196,7 +201,7 @@ export class FileAdapter {
           if(Date.now()>=deadline||visited>=MAX_TRAVERSAL_ENTRIES||results.length>=limit){
             truncated=true;break;
           }
-          if(!visibleName(entry.name,false))continue;
+          if(!visibleName(entry.name,this.options?.unrestrictedFilesystem?.()===true))continue;
           const full=path.join(current.dir,entry.name);
           let item:Awaited<ReturnType<FileAdapter['guardReadPath']>>;
           try{item=await this.guardReadPath(full,context,'list_directory');}
@@ -422,8 +427,8 @@ export class FileAdapter {
       await this.authorizeEverythingSearch(job);
       const result=await this.options!.everything!.query(job.root,Math.max(1,job.deadline-Date.now()),job.abort.signal,{
         workspace:this.workspace,needle:job.everythingNeedle!,
-        // Only the trusted resolved readScope determines absolute-path semantics.
-        nameScope:job.readScope?.external===true?'absolute':'workspace_relative'
+        // Absolute names apply to selected roots and the protected owner opt-in.
+        nameScope:job.readScope?.external===true||(this.options?.unrestrictedFilesystem?.()===true&&!inside(this.workspace,job.root))?'absolute':'workspace_relative'
       });
       await this.authorizeEverythingSearch(job);
       job.provenance={version:result.version,instance:result.instance,session_id:result.session_id,runtime_id:result.runtime_id};
@@ -433,7 +438,7 @@ export class FileAdapter {
         if(job.stopped||Date.now()>job.deadline||job.truncated){job.truncated||=!job.stopped;break;}
         // Do not expose engine counts or unchecked paths, even on malformed replies.
         if(!inside(job.root,candidate)||
-            (!job.readScope&&!inside(this.workspace,candidate)))continue;
+            (!job.readScope&&!this.options?.unrestrictedFilesystem?.()&&!inside(this.workspace,candidate)))continue;
         let safe:Awaited<ReturnType<FileAdapter['guardReadPath']>>;
         try{safe=await this.guardReadPath(candidate,job.owner,'name_search');}
         catch{continue;}
