@@ -1,5 +1,27 @@
 # HostDeck next run
 
+## Authorized file-access correction - 11 December 2026
+
+The earlier repair verified only the default workspace. It did not establish
+access to the actual owner's audio archive or review outputs. The installation
+had no `read_roots` selection, so directory listing returned
+`FILES_PATH_OUTSIDE_WORKSPACE` and the private review file returned `PATH_DENIED`.
+The existing protected configuration now selects three owner-bound read roots
+for the archive, derived review outputs and related engineering source. The
+existing unprocessed-intake hold remains excluded. No code/build, grant,
+identity, network or filesystem ACL change was necessary. Only the user agent
+restarted; eleven installed preservation pins and the original config DACL pass.
+
+Actual calls through the same authenticated remote plugin now list the archive,
+read the complete original review package (167 lines, eight existing priority
+questions), and read the related project instructions. Protected grant reads
+still fail. Separate hashes and modification times confirm the original review
+package and archive database are unchanged. No audio was reprocessed and no
+review answer was applied. Private request/verification receipts and raw MCP
+proof remain in the Git audit store. The existing external work item is updated
+with the successful access checks and the next step: group existing review
+records before asking the owner. Its content-review work remains in progress.
+
 ## Focused recovery - 11 December 2026
 
 The existing connected HostDeck MCP route is functional after the owner unlocked
