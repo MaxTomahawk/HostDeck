@@ -1,5 +1,42 @@
 # HostDeck next run
 
+## Focused recovery - 11 December 2026
+
+The existing connected HostDeck MCP route is functional after the owner unlocked
+Windows. The native worker returned `SECURE_DESKTOP`: a complete 232-byte WTS
+Level 1 result reported the correct active session but lock flag 0. Window and
+interactive process dispatch share that guard. The gateway masked this refusal
+as `IO_ERROR`; it now preserves the exact finite `SECURE_DESKTOP` code while
+continuing to mask arbitrary backend details. Desktop/session guards are unchanged.
+
+Source baseline is `c0bb1c8`, with the repair on
+`codex/mcp-session-error-repair`. Installed version remains `0.3.0`, candidate095
+plus only the repaired gateway module and manifest. Installed manifest SHA-256:
+`6e25d4ed2753121d3ad4beacdbc540f772a471e05e80ea7ff32b6a5d81bded78`.
+The existing signed broker completed the two-file update. Separate readback
+verified both target hashes, original owner/DACL and ten preserved pins including
+configuration, grants, enrollment, native worker, lifecycle and rollback package.
+Only the user agent restarted through its existing generation-bound stop route;
+service and tray remained running. No native build or access expansion was needed.
+
+The regression first failed with `IO_ERROR`, then passed with the correction.
+All four public-error/HTTP gateway checks and the TypeScript build pass. Fourteen
+actual calls through the existing authenticated remote plugin confirm ready
+status, current-user process inventory, PowerShell stdout `HOSTDECK_OK` / `42`
+with exit 0, window enumeration, minimizing an owned disposable window with
+readback, closing it with process exit 0, and Unicode file write/read/deletion.
+The configured workspace is readable; an outside-workspace drive root remains
+denied. The temporary file is independently absent. Private protocol responses,
+request receipt, pins and verification remain outside tracked source in the
+Git audit store.
+
+The focused recovery is complete. Windows must be unlocked for operations
+covered by the existing desktop guard. Broader product/release gates below remain
+historical work, not newly accepted coverage. Operator synchronization was
+attempted but its connection requires reauthentication; no replacement project
+or duplicate plan was created.
+
+
 ## Active execution — 13 November / HD-DELIVERY-B007
 
 Goal `HD-GOAL-COMPLETE-WINDOWS-001` is OPEN: 140 requirements, eight policies,
