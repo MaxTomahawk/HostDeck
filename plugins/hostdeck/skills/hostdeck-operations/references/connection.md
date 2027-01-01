@@ -25,3 +25,9 @@ Plugin content and App tool catalogs refresh separately. Updating this Skill doe
 not install a Windows package, start document indexing or grant a maintenance
 window. The supported explicit manager uses `ui://hostdeck/management/v2`; the
 old unversioned URI is refused. Actual rendering depends on the current host.
+
+## Device selection and error classification
+
+If `hostdeck_list_devices` is present in the authenticated live tool catalogue, use it when the requested device ID is unknown. Its absence in an older catalogue is not a permission denial: use an exact ID already verified in authorized context or ask only for that missing ID. Never derive an ID from a hostname. A successful status response demonstrates that device/session at that moment, not pre-login availability.
+
+Distinguish typed authorization rejection (`DENIED`) or authentication rejection from an unready or inaccessible session, an unavailable native adapter, a stale tool schema, and untyped JSON-RPC `-32603` or transport timeout. Never infer an offline machine or missing grant from the latter alone. Retry idempotent reads at most once, reconcile uncertain mutation receipts, and preserve the existing app connection and permissions. This documentation does not add a runtime tool.

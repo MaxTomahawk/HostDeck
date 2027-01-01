@@ -3,7 +3,7 @@
 This dedicated `chatgpt-marketplace` branch publishes two ChatGPT plugins to the user's existing GitHub marketplace:
 
 - **Operator 1.3.0**: five skills and its unchanged, existing registered OAuth App.
-- **HostDeck 0.3.3**: two skills (`hostdeck-operations` and `hostdeck-acceptance`), a generated reference for 67 source contracts, document-search and provider-setting workflows, and the unchanged binding to the existing registered HostDeck MCP App. Runtime availability comes from live discovery.
+- **HostDeck 0.3.4**: two skills (`hostdeck-operations` and `hostdeck-acceptance`), a generated reference for 67 source contracts, document-search and provider-setting workflows, and the unchanged binding to the existing registered HostDeck MCP App. Runtime availability comes from live discovery. Version 0.3.4 improves device-ID discovery guidance and error interpretation; it does not install a gateway or introduce a new runtime tool.
 
 This marketplace branch is **publicly readable GitHub source**, separate from HostDeck's software delivery branch. Only plugin metadata, public-safe instructions, icons and **non-secret technical App IDs** belong here. The associated MCP services, users, OAuth credentials, Windows device identity/grants and connected data are **not made public** by this repository. No RatServer private infrastructure source or protected HostDeck runtime configuration is included.
 
@@ -20,7 +20,7 @@ The existing **Operator** catalog entry, App ID and manifests are intentionally 
 
 ## HostDeck installation and acceptance
 
-1. In the **existing** workspace marketplace for this repository/branch, choose **Sync now**, inspect the import result, and confirm HostDeck version 0.3.2 with exactly two skills.
+1. In the **existing** workspace marketplace for this repository/branch, choose **Sync now**, inspect the import result, and confirm HostDeck version 0.3.4 with exactly two skills.
 2. Confirm HostDeck's required App is `asdk_app_6ad883b4cbe4819188fb8b85196055f5`, registered in the same workspace, eligible for the intended member, with its own OAuth sign-in.
 3. The registered HostDeck App reported **zero discovered tools** at creation on 2026-10-21. Installing this plugin **will not automatically repair that**. Check the authenticated server's real `tools/list`, the installed HostDeck adapters, device/executor authorization grants and scoped identity; if the server returns tools but the ChatGPT App does not, refresh the existing App tool catalog separately.
 4. In a fresh ChatGPT conversation select **HostDeck** and try `hostdeck_device_status` for an authorized device. Run `hostdeck-acceptance` only after tools are visible, and distinguish source catalog, runtime implementation and actual end-to-end results. The connected server's policy remains authoritative.
