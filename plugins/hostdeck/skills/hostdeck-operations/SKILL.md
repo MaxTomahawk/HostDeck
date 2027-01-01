@@ -5,11 +5,11 @@ description: Use for authorized HostDeck Windows work across files, document sea
 
 # HostDeck operations
 
-Use only tools actually exposed by the connected HostDeck server. Tool availability depends on the user's grants and the device's active session. Ask for the device ID if it is not present in the user's request or the current authorized context.
+Use only tools actually exposed by the connected HostDeck server. Tool availability depends on the user's grants and the device's active session. Do not infer that access is missing merely because an opaque device ID is not in the conversation. When available, call `hostdeck_list_devices` with `{}` and choose only an explicitly requested or uniquely matching granted device. Older catalogs may not expose discovery: if an ID has already been verified in authorized context, call `hostdeck_device_status` using that exact ID; otherwise ask only for the missing ID. Never derive an ID from a hostname, guess one, request a new grant for an untested device, or publish a private device ID.
 
 ## Safe workflow
 
-1. Read `hostdeck_device_status` for the requested device and report only returned status and eligible session data.
+1. Resolve the authorized device as above; call `hostdeck_device_status` and report only its returned status/session data. A missing tool, opaque ID, tool timeout or JSON-RPC `-32603` alone does not establish a permission denial, missing connection or offline Windows. Retry an idempotent status read once if the transport fails, then distinguish actual typed denial, authentication failure, session availability, tool discovery/cache, and unknown transport failure. When the live catalog lacks discovery, say so precisely; do not treat it as a grant failure or guess an ID. A successful status is evidence only for that device and current session, not pre-login availability.
 2. Use read-only file, job, event, or screen tools to inspect first. Keep paths and session IDs within the user's authorized device.
 3. Before changing files, controlling a desktop, or submitting terminal work, explain the intended effect and use the corresponding scoped tool. HostDeck policy and effect gates remain authoritative.
 4. For terminal work use `hostdeck_submit_job` with an explicit working directory, bounded timeout, fresh idempotency key, and `resume: "never"`. Read the returned job receipt and report its actual state.
